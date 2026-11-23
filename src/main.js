@@ -54,8 +54,36 @@ let state = {
   monitors: { missing: 'hide' }, // widgets de um monitor desligado: 'hide' (esconde até voltar) | 'move'
   updates: { auto: true },  // instalar atualizações sozinho
 };
-try {
-  const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+// Registro antecipado (antes de tudo): ajuda a entender qualquer problema na abertura.
+function earlyLog(...parts) {
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    fs.appendFileSync(path.join(USER_DIR, 'widgets.log'), `[${new Date().toISOString()}] ${parts.join(' ')}\n`);
+  } catch {}
+}
+earlyLog('processo iniciado', app.getVersion(), 'pid', process.pid, 'args:', process.argv.slice(1).join(' ') || '(nenhum)');
+
+// Lê as configurações. Se o arquivo existe mas não deu para ler (ex.: outro programa
+// mexendo nele naquele instante), tenta de novo; se ainda assim falhar, tenta a cópia de
+// segurança. E, nesse caso, o app NUNCA grava por cima — para não apagar nada.
+const STATE_BACKUP = STATE_FILE + '.bak';
+let stateLoadFailed = false;
+function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
+function readStateFile() {
+  if (!fs.existsSync(STATE_FILE)) return { saved: null, ok: true }; // primeira vez: nada para ler
+  let lastErr = null;
+  for (let i = 0; i < 10; i++) {
+    try { return { saved: JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')), ok: true }; } catch (e) { lastErr = e; sleepSync(500); }
+  }
+  earlyLog('ERRO ao ler state.json depois de 10 tentativas:', lastErr && lastErr.message);
+  try {
+    const saved = JSON.parse(fs.readFileSync(STATE_BACKUP, 'utf8'));
+    earlyLog('usando a cópia de segurança state.json.bak');
+    return { saved, ok: true };
+  } catch {}
+  return { saved: null, ok: false };
+}
+function applySaved(saved) {
   state = {
     ...state, ...saved,
     theme: { ...DEFAULT_THEME, ...saved.theme },
@@ -64,16 +92,32 @@ try {
     monitors: { ...state.monitors, ...saved.monitors },
     updates: { ...state.updates, ...saved.updates },
   };
-} catch {}
+}
+{
+  const { saved, ok } = readStateFile();
+  if (!ok) stateLoadFailed = true;
+  if (saved) {
+    applySaved(saved);
+    // Guarda uma cópia boa conhecida
+    try { fs.copyFileSync(STATE_FILE, STATE_BACKUP); } catch {}
+  }
+  earlyLog('configurações', saved ? 'carregadas' : ok ? '(primeira vez)' : 'NÃO carregadas — modo seguro: nada será gravado');
+}
 // Chave secreta para o script de tarefas (gerada uma vez, fica só neste computador)
 if (!state.tasks?.key) state.tasks = { url: state.tasks?.url || '', key: crypto.randomBytes(18).toString('base64url') };
 
 let saveTimer = null;
 function saveState() {
+  if (stateLoadFailed) return; // nunca sobrescrever configurações que não conseguimos ler
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    fs.mkdirSync(USER_DIR, { recursive: true });
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+    try {
+      fs.mkdirSync(USER_DIR, { recursive: true });
+      // grava num arquivo temporário e troca: nunca fica um state.json pela metade
+      const tmp = STATE_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+      fs.renameSync(tmp, STATE_FILE);
+    } catch (e) { earlyLog('ERRO ao salvar configurações:', e.message); }
   }, 300);
 }
 
@@ -1131,6 +1175,28 @@ app.whenReady().then(async () => {
   }
   state.lastVersion = app.getVersion();
   saveState();
+
+  // Modo seguro: não deu para ler as configurações na abertura. Tenta de novo e, se conseguir, recarrega tudo.
+  if (stateLoadFailed) {
+    let tries = 0;
+    const retry = setInterval(() => {
+      tries++;
+      const { saved, ok } = readStateFile();
+      if (ok && saved) {
+        clearInterval(retry);
+        applySaved(saved);
+        stateLoadFailed = false;
+        log('configurações lidas na tentativa', tries, '— recarregando widgets');
+        currentLayout = layoutKey();
+        reloadAll();
+        pushAll();
+        buildTray();
+      } else if (tries >= 12) {
+        clearInterval(retry);
+        log('ERRO: não consegui ler as configurações; nada foi gravado. Feche e abra o Widgets.');
+      }
+    }, 5000);
+  }
   if (widgetSettings('shortcuts').enabled) explorer.warmUp();
   watchRecents();
   if (!state.locked) { takeEditSnapshot(); snap.showOverlays(); showEditBar(); }

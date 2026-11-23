@@ -11,7 +11,7 @@
 // funciona sem isso.
 
 const { app, Notification } = require('electron');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 
 const OWNER = 'daniloaguillar';
 const REPO = 'desktop-widgets';
@@ -48,11 +48,30 @@ async function configure() {
   return !!token;
 }
 
+// Reabre o app só DEPOIS que o instalador terminou de verdade.
+// (Deixar o próprio instalador reabrir — "--force-run" — abriu o app no meio da troca
+// de arquivos e ele subiu sem conseguir ler as configurações.)
+function scheduleRelaunch() {
+  const exe = process.execPath.replace(/'/g, "''");
+  const script = [
+    'Start-Sleep -Seconds 3',
+    '$limite = (Get-Date).AddMinutes(4)',
+    // instalador do electron-updater, instalador NSIS e o desinstalador da versão anterior
+    "while ((Get-Process | Where-Object { $_.Name -match '^(Widgets-Setup|installer|Un_A|Un_B|au_)' }) -and (Get-Date) -lt $limite) { Start-Sleep -Seconds 1 }",
+    'Start-Sleep -Seconds 2',
+    "if (-not (Get-Process -Name Widgets -ErrorAction SilentlyContinue)) { Start-Process -FilePath '" + exe + "' -ArgumentList '--after-update' }",
+  ].join('; ');
+  spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+    detached: true, stdio: 'ignore', windowsHide: true,
+  }).unref();
+}
+
 function install() {
   opts.log('instalando atualização', downloadedVersion);
   set({ state: 'installing' });
-  // silencioso + reabre o app depois de instalar
-  setImmediate(() => autoUpdater.quitAndInstall(true, true));
+  scheduleRelaunch();
+  // silencioso, SEM reabrir pelo instalador (quem reabre é o scheduleRelaunch)
+  setImmediate(() => autoUpdater.quitAndInstall(true, false));
 }
 
 async function check({ manual = false } = {}) {
