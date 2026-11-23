@@ -392,7 +392,7 @@
     {
       "id": "shortcuts",
       "name": "Atalhos",
-      "description": "Botões para abrir pastas, sites e programas",
+      "description": "Botões para abrir pastas, sites e programas, e seus arquivos e pastas recentes",
       "width": 360,
       "height": 200,
       "options": [
@@ -511,6 +511,58 @@
           "type": "toggle",
           "label": "Mostrar título",
           "default": true
+        },
+        {
+          "key": "showRecents",
+          "type": "toggle",
+          "label": "Mostrar recentes (depois dos seus atalhos)",
+          "default": true
+        },
+        {
+          "key": "recentKind",
+          "type": "segmented",
+          "label": "Quais recentes",
+          "default": "all",
+          "choices": [
+            [
+              "all",
+              "Pastas e arquivos"
+            ],
+            [
+              "folders",
+              "Só pastas"
+            ],
+            [
+              "files",
+              "Só arquivos"
+            ]
+          ],
+          "showIf": "showRecents"
+        },
+        {
+          "key": "recentMax",
+          "type": "segmented",
+          "label": "Até quantos",
+          "default": "8",
+          "choices": [
+            [
+              "4",
+              "4"
+            ],
+            [
+              "8",
+              "8"
+            ],
+            [
+              "12",
+              "12"
+            ],
+            [
+              "20",
+              "20"
+            ]
+          ],
+          "showIf": "showRecents"
         }
       ],
       "minWidth": 100,

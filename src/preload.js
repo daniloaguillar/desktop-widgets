@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('widget', {
 
   getShortcuts: () => ipcRenderer.invoke('widget:get-shortcuts'),
   openShortcut: (index) => ipcRenderer.send('widget:open-shortcut', index),
+  openRecent: (index) => ipcRenderer.send('widget:open-recent', index),
 
   getData: (key) => ipcRenderer.invoke('widget:get-data', id, key),
   setData: (key, value) => ipcRenderer.invoke('widget:set-data', id, key, value),

@@ -811,16 +811,84 @@ ipcMain.handle('widget:get-tasks', () => tasks.get(state.tasks));
 ipcMain.handle('widget:complete-task', (_e, listId, id) => tasks.complete(state.tasks, listId, id));
 ipcMain.handle('widget:get-media', () => media.current());
 ipcMain.on('widget:media-command', (_e, cmd) => media.command(cmd));
+// ---- Recentes do Windows (a mesma lista de "Recentes" do Explorador) ----
+// Fica em %APPDATA%\Microsoft\Windows\Recent como atalhos .lnk; o mais novo primeiro.
+const RECENT_DIR = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Recent');
+let recentCache = { at: 0, list: [] };
+let lastRecents = []; // o que o widget está mostrando (para abrir pelo índice)
+
+function readRecents() {
+  if (Date.now() - recentCache.at < 20000) return recentCache.list;
+  let links = [];
+  try {
+    links = fs.readdirSync(RECENT_DIR)
+      .filter((f) => f.toLowerCase().endsWith('.lnk'))
+      .map((f) => { const p = path.join(RECENT_DIR, f); try { return { p, t: fs.statSync(p).mtimeMs }; } catch { return null; } })
+      .filter(Boolean)
+      .sort((a, b) => b.t - a.t);
+  } catch {}
+  const out = [];
+  const seen = new Set();
+  for (const l of links.slice(0, 120)) {
+    let target = '';
+    try { target = shell.readShortcutLink(l.p).target; } catch { continue; } // itens virtuais (ex.: "Este Computador")
+    if (!target || seen.has(target.toLowerCase())) continue;
+    seen.add(target.toLowerCase());
+    let st;
+    try { st = fs.statSync(target); } catch { continue; } // apagado ou movido
+    const isDir = st.isDirectory();
+    const base = path.basename(target) || target;
+    out.push({ target, kind: isDir ? 'folder' : 'file', name: isDir ? base : base.replace(/\.[^.]+$/, '') || base, at: l.t });
+    if (out.length >= 40) break;
+  }
+  recentCache = { at: Date.now(), list: out };
+  return out;
+}
+
+// Quando o Windows registra um item recente, atualiza o widget (com folga para não piscar)
+let recentWatchTimer = null;
+function watchRecents() {
+  try {
+    fs.watch(RECENT_DIR, () => {
+      clearTimeout(recentWatchTimer);
+      recentWatchTimer = setTimeout(() => { recentCache.at = 0; pushConfig('shortcuts'); }, 2000);
+    });
+  } catch (e) { log('não consegui acompanhar os recentes', e); }
+}
+
+function openPathItem(target, kind) {
+  if (kind === 'folder') explorer.openFolder(target, { asTab: widgetSettings('shortcuts').options.folderTabs !== false });
+  else shell.openPath(target);
+}
+
 ipcMain.handle('widget:get-shortcuts', async () => {
   const opts = widgetSettings('shortcuts').options;
-  return Promise.all(state.shortcuts.map(async (s) => ({ name: s.name, kind: s.kind, icon: await shortcutIcon(s, opts) })));
+  const items = await Promise.all(state.shortcuts.map(async (s) => ({ name: s.name, kind: s.kind, icon: await shortcutIcon(s, opts) })));
+  let recents = [];
+  if (opts.showRecents !== false) {
+    const kind = opts.recentKind || 'all';
+    const mine = new Set(state.shortcuts.map((s) => String(s.target).toLowerCase()));
+    recents = readRecents()
+      .filter((r) => kind === 'all' || (kind === 'folders' ? r.kind === 'folder' : r.kind === 'file'))
+      .filter((r) => !mine.has(r.target.toLowerCase())) // não repete o que já está nos atalhos
+      .slice(0, Number(opts.recentMax) || 8);
+  }
+  lastRecents = recents;
+  const weight = opts.iconStyle || 'light';
+  return {
+    items,
+    recents: recents.map((r) => ({ name: r.name, kind: r.kind, path: r.target, icon: { type: 'svg', svg: icons.svg(icons.auto(r), weight) } })),
+  };
 });
 ipcMain.on('widget:open-shortcut', (_e, index) => {
   const s = state.shortcuts[index];
   if (!s) return;
   if (s.kind === 'url') { if (isWebUrl(s.target)) shell.openExternal(s.target); }
-  else if (s.kind === 'folder') explorer.openFolder(s.target, { asTab: widgetSettings('shortcuts').options.folderTabs !== false });
-  else shell.openPath(s.target);
+  else openPathItem(s.target, s.kind);
+});
+ipcMain.on('widget:open-recent', (_e, index) => {
+  const r = lastRecents[index];
+  if (r) openPathItem(r.target, r.kind);
 });
 ipcMain.on('widget:open-url', (_e, url) => { if (/^https:\/\//i.test(url)) shell.openExternal(url); });
 // ---- Redimensionar arrastando a borda (modo "Mover widgets") ----
@@ -1027,6 +1095,7 @@ app.whenReady().then(async () => {
   buildTray();
   registerHotkey();
   if (widgetSettings('shortcuts').enabled) explorer.warmUp();
+  watchRecents();
   if (!state.locked) { takeEditSnapshot(); snap.showOverlays(); showEditBar(); }
 
   screen.on('display-added', displaysChanged);

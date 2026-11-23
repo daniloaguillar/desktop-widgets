@@ -1,4 +1,5 @@
-const grid = document.getElementById('grid');
+const $ = (id) => document.getElementById(id);
+const area = $('area'), grid = $('grid'), recent = $('recent'), sep = $('sep');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let opts = {};
 
@@ -9,82 +10,111 @@ function iconHtml(s) {
   return '<span class="ico"></span>';
 }
 
+const tile = (s, i, kind) =>
+  `<button class="sc" data-i="${i}" data-k="${kind}" title="${esc(s.path || s.name)}">${iconHtml(s)}<span class="name">${esc(s.name)}</span></button>`;
+
 async function render(o) {
   opts = o;
   document.body.classList.toggle('no-names', o.names === false);
   document.body.classList.toggle('accent-icons', o.iconColor === 'accent');
   document.body.classList.toggle('tile', !!o.iconTile);
-  const list = await window.widget.getShortcuts();
+  const { items, recents } = await window.widget.getShortcuts();
 
-  if (!list.length) {
+  if (!items.length && !recents.length) {
     grid.style.display = 'block';
     grid.innerHTML = '<div class="empty">Adicione pastas, programas e sites que você usa sempre.</div><span class="link" id="cfg">Adicionar atalhos</span>';
+    recent.innerHTML = '';
+    sep.classList.add('off');
     document.getElementById('cfg').addEventListener('click', () => window.widget.openSettings('widgets:shortcuts'));
     return;
   }
   grid.style.display = '';
-  grid.innerHTML = list.map((s, i) =>
-    `<button class="sc" data-i="${i}" title="${esc(s.name)}">${iconHtml(s)}<span class="name">${esc(s.name)}</span></button>`).join('');
+  grid.innerHTML = items.map((s, i) => tile(s, i, 's')).join('');
+  recent.innerHTML = recents.map((s, i) => tile(s, i, 'r')).join('');
+  // Separador só faz sentido quando há os dois grupos
+  sep.classList.toggle('off', !(items.length && recents.length));
   layout();
 }
 
-// ---- Layout: escolhe colunas × linhas que preenchem o espaço todo ----
-// Para cada número de colunas possível, calcula o tamanho das células e fica
-// com a combinação em que as células ficam maiores e mais próximas da
-// proporção ideal (ícone + nome em até 2 linhas). Ícone e texto crescem
-// junto com a célula.
+// ---- Layout: colunas × linhas que preenchem o espaço, para os dois grupos ----
+// Os dois grupos usam as mesmas colunas e o mesmo tamanho de célula.
+// Se não couber tudo num tamanho legível, os RECENTES cedem espaço primeiro.
 const GAP = 6;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function layout() {
-  const items = [...grid.querySelectorAll('.sc')];
-  const n = items.length;
-  if (!n) return;
-  const W = grid.clientWidth, H = grid.clientHeight;
+  const mine = [...grid.querySelectorAll('.sc')];
+  const recs = [...recent.querySelectorAll('.sc')];
+  [...mine, ...recs].forEach((el) => el.classList.remove('cut'));
+  const n1 = mine.length;
+  let n2 = recs.length;
+  if (!n1 && !n2) return;
+  const W = area.clientWidth;
+  const sepH = sep.classList.contains('off') ? 0 : sep.offsetHeight + 6;
+  const H = area.clientHeight;
   if (!W || !H) return;
 
   const names = opts.names !== false;
   const ideal = names ? { w: 104, h: 96 } : { w: 72, h: 72 };
   const min = names ? { w: 62, h: 64 } : { w: 40, h: 40 };
   const fixed = opts.columns && opts.columns !== 'auto' ? Number(opts.columns) : 0;
-  const cell = (cols, rows) => ({ w: (W - GAP * (cols - 1)) / cols, h: (H - GAP * (rows - 1)) / rows });
 
+  const cellFor = (cols, r1, r2) => {
+    const rows = r1 + r2;
+    const gaps = Math.max(0, r1 - 1) + Math.max(0, r2 - 1);
+    return { w: (W - GAP * (cols - 1)) / cols, h: (H - (r2 ? sepH : 0) - GAP * gaps) / rows };
+  };
+
+  // Para cada número de colunas, mostra quantas fileiras de recentes couberem com células legíveis.
+  // Escolhe a combinação que mostra mais itens e, empatando, a de células maiores.
+  // Seus atalhos sempre têm prioridade: os recentes só entram no espaço que sobrar.
+  const score = (c, cols, r1, r2, shown2) => Math.min(c.w / ideal.w, c.h / ideal.h) - ((r1 * cols - n1) + (r2 * cols - shown2)) * 0.002;
   let best = null;
-  for (const cols of fixed ? [fixed] : Array.from({ length: n }, (_, i) => i + 1)) {
-    const rows = Math.ceil(n / cols);
-    const c = cell(cols, rows);
-    const score = Math.min(c.w / ideal.w, c.h / ideal.h) - (cols * rows - n) * 0.002; // leve preferência por menos buracos
-    if (!best || score > best.score) best = { cols, rows, score, c };
+  const maxCols = Math.max(n1, n2, 1);
+  for (const cols of fixed ? [fixed] : Array.from({ length: maxCols }, (_, i) => i + 1)) {
+    const r1 = Math.ceil(n1 / cols);
+    for (let r2 = Math.ceil(n2 / cols); r2 >= 0; r2--) {
+      const c = cellFor(cols, r1, r2);
+      if (c.w < min.w || c.h < min.h) continue;
+      const shown2 = Math.min(n2, r2 * cols);
+      const cand = { cols, r1, r2, c, shown: n1 + shown2, score: score(c, cols, r1, r2, shown2) };
+      if (!best || cand.shown > best.shown || (cand.shown === best.shown && cand.score > best.score)) best = cand;
+      break; // maior quantidade de recentes que cabe com essas colunas
+    }
   }
-
-  // Não cabe tudo com um tamanho mínimo legível: mostra as fileiras que cabem.
-  let { cols, rows, c } = best;
-  if (c.h < min.h || c.w < min.w) {
-    const maxRows = Math.max(1, Math.floor((H + GAP) / (min.h + GAP)));
-    const maxCols = Math.max(1, Math.floor((W + GAP) / (min.w + GAP)));
-    cols = fixed || Math.min(maxCols, Math.max(1, Math.ceil(n / maxRows)));
-    rows = Math.min(maxRows, Math.ceil(n / cols));
-    c = cell(cols, rows);
+  // Nem os seus atalhos cabem num tamanho legível: mostra as fileiras que couberem (sem recentes).
+  if (!best) {
+    const cols = fixed || clamp(Math.floor((W + GAP) / (min.w + GAP)), 1, Math.max(n1, 1));
+    const r1 = Math.max(1, Math.min(Math.ceil(n1 / cols), Math.floor((H + GAP) / (min.h + GAP))));
+    best = { cols, r1, r2: 0, c: cellFor(cols, r1, 0) };
   }
+  let { cols, r1, r2, c } = best;
 
-  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-  items.forEach((el, i) => el.classList.toggle('cut', i >= cols * rows));
+  const apply = (g, rows, els) => {
+    g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    g.style.gridTemplateRows = rows ? `repeat(${rows}, ${Math.floor(c.h)}px)` : '';
+    els.forEach((el, i) => el.classList.toggle('cut', i >= cols * rows));
+  };
+  apply(grid, r1, mine);
+  apply(recent, r2, recs);
+  recent.style.display = r2 ? '' : 'none';
+  sep.style.display = r2 && n1 ? '' : 'none';
 
   // Tamanhos proporcionais à célula
   const nameSize = names ? clamp(c.w * 0.105, 11, 15) : 0;
   const nameBlock = names ? nameSize * 1.25 * 2 + 4 : 0;
   const ico = clamp(Math.min(c.w * 0.4, (c.h - nameBlock - 16) * 0.78), 18, 72);
-  grid.style.setProperty('--ico', `${Math.round(ico)}px`);
-  grid.style.setProperty('--name', `${nameSize.toFixed(1)}px`);
-  // Célula baixa demais para 2 linhas de nome: usa 1 linha
-  grid.classList.toggle('one-line', names && c.h - ico - 16 < nameSize * 1.25 * 2 + 6);
+  area.style.setProperty('--ico', `${Math.round(ico)}px`);
+  area.style.setProperty('--name', `${nameSize.toFixed(1)}px`);
+  area.classList.toggle('one-line', names && c.h - ico - 16 < nameSize * 1.25 * 2 + 6);
 }
-new ResizeObserver(layout).observe(grid);
+new ResizeObserver(layout).observe(area);
 
-grid.addEventListener('click', (e) => {
+area.addEventListener('click', (e) => {
   const b = e.target.closest('.sc');
-  if (b) window.widget.openShortcut(Number(b.dataset.i));
+  if (!b) return;
+  if (b.dataset.k === 'r') window.widget.openRecent(Number(b.dataset.i));
+  else window.widget.openShortcut(Number(b.dataset.i));
 });
 
 onWidgetConfig((cfg) => render(cfg.options));
