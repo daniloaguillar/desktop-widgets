@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.6
+- Download de atualização sempre completo (o diferencial não funciona em repositório privado e gerava erro no registro).
+
 ## 1.1.5
 - Confirmação da atualização automática de ponta a ponta (1.1.4 → 1.1.5).
 

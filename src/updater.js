@@ -109,6 +109,8 @@ function init(options) {
   if (!app.isPackaged) { set({ state: 'dev' }); return; } // em desenvolvimento não atualiza
   ({ autoUpdater } = require('electron-updater'));
   autoUpdater.autoDownload = true;
+  // Download "diferencial" não funciona com repositório privado (sempre caía no download completo com erro no log)
+  autoUpdater.disableDifferentialDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = { info: (m) => opts.log('[update]', m), warn: (m) => opts.log('[update]', m), error: (m) => opts.log('[update] ERRO', m), debug: () => {} };
 
