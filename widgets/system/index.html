@@ -18,8 +18,9 @@
     .tx b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tx b i { font-style: normal; color: var(--muted); font-size: .82em; }
     .tx small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-    .fill { height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width .6s ease; }
+    .bar { display: block; grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+    /* display:block é essencial: um <span> "em linha" ignora largura/altura e a barra ficava vazia */
+    .fill { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .6s ease; }
     .tile.alt .fill { background: var(--accent-2); }
     .fill.hot { background: #e8836f; }
 

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, nativeTheme, screen, dialog, shell, globalShortcut } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, nativeTheme, screen, dialog, shell, globalShortcut, Notification } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,6 +10,7 @@ const calendar = require('./calendar');
 const media = require('./media');
 const sysmon = require('./sysmon');
 const explorer = require('./explorer');
+const updater = require('./updater');
 const tasks = require('./tasks');
 const icons = require('./icons');
 const siteicon = require('./siteicon');
@@ -22,6 +23,8 @@ const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, 'widgets.config.json
 // Pasta fixa das configurações (%APPDATA%\widgets): a mesma no modo de desenvolvimento e no app
 // instalado, então tema, posições, atalhos e agendas continuam iguais depois de instalar/atualizar.
 app.setPath('userData', path.join(app.getPath('appData'), 'widgets'));
+// Mesmo identificador do instalador: necessário para as notificações do Windows aparecerem com o nome/ícone do app.
+app.setAppUserModelId('com.danilo.widgets');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -49,6 +52,7 @@ let state = {
   arrangements: [],         // organizações salvas: [{ id, name, layoutKey, displays, widgets }]
   peek: { mode: 'ghost', autoReturn: 0, hotkey: 'Control+Alt+W' }, // acessar a área de trabalho
   monitors: { missing: 'hide' }, // widgets de um monitor desligado: 'hide' (esconde até voltar) | 'move'
+  updates: { auto: true },  // instalar atualizações sozinho
 };
 try {
   const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
@@ -58,6 +62,7 @@ try {
     snap: { ...DEFAULT_SNAP, ...saved.snap },
     peek: { ...state.peek, ...saved.peek },
     monitors: { ...state.monitors, ...saved.monitors },
+    updates: { ...state.updates, ...saved.updates },
   };
 } catch {}
 // Chave secreta para o script de tarefas (gerada uma vez, fica só neste computador)
@@ -568,6 +573,9 @@ function settingsSnapshot() {
     peeking,
     hotkeyOk,
     monitors: state.monitors,
+    version: app.getVersion(),
+    updates: state.updates,
+    updateStatus: updater.status(),
     arrangements: state.arrangements.map(({ widgets, ...a }) => ({ ...a, sameMonitors: a.layoutKey === currentLayout })),
     hiddenHere: REGISTRY.filter((r) => widgetSettings(r.id).enabled && isHiddenHere(r.id)).map((r) => ({ id: r.id, name: r.name })),
     locked: state.locked,
@@ -638,6 +646,8 @@ ipcMain.handle('settings:set-peek', (_e, patch) => {
   return { hotkeyOk };
 });
 ipcMain.handle('settings:toggle-peek', () => setPeek(!peeking));
+ipcMain.handle('settings:update-check', () => updater.check({ manual: true }));
+ipcMain.handle('settings:set-updates', (_e, patch) => { state.updates = { ...state.updates, ...patch }; saveState(); });
 ipcMain.handle('settings:set-monitors', (_e, patch) => { state.monitors = { ...state.monitors, ...patch }; saveState(); });
 ipcMain.handle('settings:unhide-widget', (_e, id) => {
   // Traz um widget escondido (monitor desligado) para a tela atual
@@ -1024,6 +1034,15 @@ function trayIcon() {
   return nativeImage.createFromBitmap(buf, { width: size, height: size });
 }
 
+function updateMenuItem() {
+  const u = updater.status();
+  if (u.state === 'ready') return { label: `Instalar atualização (versão ${u.version})`, click: () => updater.install() };
+  if (u.state === 'downloading') return { label: `Baixando atualização… ${u.percent || 0}%`, enabled: false };
+  if (u.state === 'checking') return { label: 'Procurando atualizações…', enabled: false };
+  if (u.state === 'dev') return { label: `Versão ${app.getVersion()} (desenvolvimento)`, enabled: false };
+  return { label: `Procurar atualizações (versão ${app.getVersion()})`, click: () => updater.check({ manual: true }) };
+}
+
 function buildTray() {
   if (!tray) {
     tray = new Tray(trayIcon());
@@ -1040,6 +1059,7 @@ function buildTray() {
     }] : []),
     { label: 'Recarregar widgets', click: reloadAll },
     { type: 'separator' },
+    updateMenuItem(),
     { label: 'Sair', click: () => app.quit() },
   ]));
 }
@@ -1094,6 +1114,23 @@ app.whenReady().then(async () => {
   syncWindows();
   buildTray();
   registerHotkey();
+
+  // Atualizações automáticas + aviso de "atualizado" na primeira abertura de uma versão nova
+  const appIcon = path.join(ROOT, 'build', 'icon.png');
+  updater.init({
+    log,
+    icon: fs.existsSync(appIcon) ? appIcon : null,
+    autoInstall: () => state.updates.auto !== false,
+    onChange: () => { buildTray(); sendToSettings('settings:changed'); },
+  });
+  if (state.lastVersion && state.lastVersion !== app.getVersion()) {
+    try {
+      new Notification({ title: 'Widgets atualizado', body: `Agora você está na versão ${app.getVersion()}.`, icon: fs.existsSync(appIcon) ? appIcon : undefined }).show();
+    } catch {}
+    log('atualizado de', state.lastVersion, 'para', app.getVersion());
+  }
+  state.lastVersion = app.getVersion();
+  saveState();
   if (widgetSettings('shortcuts').enabled) explorer.warmUp();
   watchRecents();
   if (!state.locked) { takeEditSnapshot(); snap.showOverlays(); showEditBar(); }

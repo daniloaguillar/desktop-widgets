@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('settings', {
   setPeek: (patch) => ipcRenderer.invoke('settings:set-peek', patch),
   togglePeek: () => ipcRenderer.invoke('settings:toggle-peek'),
   setMonitors: (patch) => ipcRenderer.invoke('settings:set-monitors', patch),
+  checkUpdate: () => ipcRenderer.invoke('settings:update-check'),
+  setUpdates: (patch) => ipcRenderer.invoke('settings:set-updates', patch),
   unhideWidget: (id) => ipcRenderer.invoke('settings:unhide-widget', id),
   saveArrangement: (name) => ipcRenderer.invoke('settings:save-arrangement', name),
   applyArrangement: (id) => ipcRenderer.invoke('settings:apply-arrangement', id),

@@ -616,11 +616,41 @@ function renderGeneral() {
         h('div', {}, h('div', { text: 'Posições' }), h('p', { text: 'Volta todos os widgets para o canto superior direito do monitor principal.' })),
         h('button', { class: 'btn', type: 'button', text: 'Restaurar posições', onclick: () => api.resetPositions() })),
     ),
+    renderUpdatesCard(),
     renderPeekCard(),
     renderArrangementsCard(),
     renderSnapCard(),
     renderMonitorsCard(),
   );
+}
+
+// ---- Atualizações ----
+function renderUpdatesCard() {
+  const u = S.updateStatus || {};
+  const fmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const TEXT = {
+    dev: 'Modo de desenvolvimento: atualizações só funcionam no app instalado.',
+    idle: 'Ainda não procurou nesta sessão.',
+    checking: 'Procurando…',
+    uptodate: `Você está na versão mais recente.${u.checkedAt ? ` Última verificação: ${fmt.format(new Date(u.checkedAt))}.` : ''}`,
+    downloading: `Baixando a versão ${u.version}… ${u.percent || 0}%`,
+    ready: `A versão ${u.version} está pronta para instalar.`,
+    installing: 'Instalando… o app vai fechar e abrir de novo.',
+    error: `Não consegui verificar: ${u.error || 'erro desconhecido'}`,
+  };
+  const ready = u.state === 'ready';
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Atualizações' }),
+    h('div', { class: 'row-between' },
+      h('div', {},
+        h('div', { text: `Versão ${S.version}` }),
+        h('p', { class: u.state === 'error' ? 'status err' : u.state === 'uptodate' ? 'status ok' : '', text: TEXT[u.state] || '' })),
+      h('button', { class: 'btn' + (ready ? ' primary' : ''), type: 'button', disabled: ['checking', 'downloading', 'installing', 'dev'].includes(u.state),
+        text: ready ? 'Instalar agora' : 'Procurar agora', onclick: () => api.checkUpdate() })),
+    h('div', { class: 'row-between' },
+      h('div', {}, h('div', { text: 'Instalar sozinho' }),
+        h('p', { text: 'O app procura versões novas a cada 4 horas. Quando encontra, baixa, avisa você e se reinstala sozinho (fecha e abre de novo em segundos). Desligado, ele só avisa e espera você clicar.' })),
+      toggle(S.updates?.auto !== false, (on) => { S.updates = { ...S.updates, auto: on }; api.setUpdates({ auto: on }); }, 'Instalar atualizações sozinho')));
 }
 
 // ---- Acessar a área de trabalho por trás dos widgets ----
