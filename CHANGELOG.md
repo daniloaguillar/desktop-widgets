@@ -1,0 +1,25 @@
+# Histórico de versões
+
+## 1.1.3
+- Histórico de versões (este arquivo).
+
+## 1.1.2
+- Depois de uma atualização, o app só reabre quando a instalação termina por completo, sempre com as suas configurações.
+- Se não conseguir ler as configurações, não grava nada por cima e tenta de novo sozinho; cópia de segurança `state.json.bak`.
+- Gravação segura das configurações e registro desde o início do processo.
+
+## 1.1.1
+- Documentação das atualizações automáticas.
+
+## 1.1.0
+- Atualização automática pelas Releases do GitHub: procura, baixa, avisa e se reinstala sozinho.
+- Barras do widget Sistema mostram a porcentagem na cor de destaque.
+
+## 1.0.2
+- Arquivos e pastas recentes no widget Atalhos.
+
+## 1.0.1
+- Com vários monitores, widgets atrás de um programa aberto não sobem mais por cima dele.
+
+## 1.0.0
+- Primeira versão instalável.
