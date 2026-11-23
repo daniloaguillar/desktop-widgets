@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: transparent; overflow: hidden; height: 100%; }
+    body { display: flex; align-items: center; justify-content: center; font: 13px/1.2 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #eef1f6; user-select: none; }
+    .bar {
+      display: inline-flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 14px;
+      background: rgba(20, 22, 28, 0.94); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #7cc4ff; box-shadow: 0 0 0 4px rgba(124,196,255,.18); flex: none; }
+    .title { font-weight: 600; }
+    .hint { color: rgba(238,241,246,.55); font-size: 12px; }
+    .sep { width: 1px; height: 22px; background: rgba(255,255,255,.12); margin: 0 2px; }
+    button {
+      font: inherit; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer; color: #eef1f6;
+      background: rgba(255,255,255,.08);
+    }
+    button:hover { background: rgba(255,255,255,.15); }
+    button.primary { background: #7cc4ff; color: #0b1220; font-weight: 600; }
+    button.primary:hover { filter: brightness(1.08); }
+    input {
+      font: inherit; color: #eef1f6; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+      border-radius: 9px; padding: 6px 10px; width: 190px; outline: none;
+    }
+    input:focus { border-color: #7cc4ff; }
+    .msg { color: #8fe0a8; font-size: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bar" id="bar">
+    <span class="dot"></span>
+    <span class="title">Editando widgets</span>
+    <span class="hint" id="hint"></span>
+    <span class="sep"></span>
+    <span id="normal" style="display:inline-flex;gap:6px;align-items:center">
+      <span class="msg hidden" id="msg"></span>
+      <button id="save" title="Guardar esta organização para aplicar depois">Salvar organização</button>
+      <button id="undo" title="Voltar posições e tamanhos ao que eram antes de começar a editar">Desfazer</button>
+      <button id="done" class="primary" title="Termina a edição (Enter)">Concluir</button>
+    </span>
+    <span id="saving" class="hidden" style="display:inline-flex;gap:6px;align-items:center">
+      <input id="name" placeholder="Nome (ex.: Dois monitores)" maxlength="40">
+      <button id="confirm" class="primary">Salvar</button>
+      <button id="cancel">Cancelar</button>
+    </span>
+  </div>
+  <script src="editbar.js"></script>
+</body>
+</html>

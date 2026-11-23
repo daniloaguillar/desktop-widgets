@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <title>Widgets · Configurações</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>Widgets</span>
+    </div>
+    <nav>
+      <button data-section="appearance" class="nav-item">Aparência</button>
+      <button data-section="widgets" class="nav-item">Widgets</button>
+      <button data-section="general" class="nav-item">Geral</button>
+    </nav>
+    <p class="side-foot">As mudanças são salvas e aplicadas na hora.</p>
+  </aside>
+
+  <main id="main"></main>
+
+  <script src="../widgets/theme.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

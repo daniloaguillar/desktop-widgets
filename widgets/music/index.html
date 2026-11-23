@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .widget { transition: opacity .3s; }
+    .player { flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: center; gap: 20px; }
+    .cover {
+      width: 88px; height: 88px; flex: none; border-radius: calc(var(--radius) * .6);
+      background: color-mix(in srgb, var(--text) 8%, transparent) center / cover no-repeat;
+      display: grid; place-items: center; color: var(--muted);
+    }
+    .cover svg { width: 30px; height: 30px; }
+    .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .song { font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .artist { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { height: 3px; border-radius: 2px; background: var(--track); margin-top: 10px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; }
+    .controls { display: flex; align-items: center; gap: 4px; margin-top: 6px; margin-left: -6px; }
+    .ctl { -webkit-app-region: no-drag; border: 0; background: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+    .ctl:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+    .ctl:disabled { opacity: .3; cursor: default; background: none; }
+    .ctl svg { width: 18px; height: 18px; }
+    .ctl.main svg { width: 22px; height: 22px; }
+    .source { margin-left: auto; font-size: 11px; color: var(--muted); }
+    .idle-text { font-size: 14px; color: var(--muted); }
+    body.idle-hide:not(.unlocked) .widget { opacity: 0; }
+
+    /* ---- Responsivo ---- */
+    .cover { width: min(180px, 100cqh); height: min(180px, 100cqh); }
+    /* Baixinho: uma linha com título e controles */
+    @container w (max-height: 72px) {
+      .artist, .bar { display: none; }
+      .song { -webkit-line-clamp: 1; font-size: 14px; }
+      .controls { margin-top: 2px; }
+      .ctl { width: 26px; height: 26px; }
+    }
+    /* Largo e com altura: textos maiores */
+    @container w (min-width: 460px) and (min-height: 110px) {
+      .song { font-size: 18px; }
+      .artist { font-size: 14px; }
+      .ctl { width: 38px; height: 38px; }
+      .ctl.main svg { width: 28px; height: 28px; }
+    }
+    /* Alto (formato "player"): capa grande em cima, tudo centralizado */
+    @container w (min-height: 230px) and (max-aspect-ratio: 3 / 2) {
+      .player { flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; }
+      .cover { width: min(100cqw, 100cqh - 130px); height: min(100cqw, 100cqh - 130px); align-self: center; }
+      .info { text-align: center; flex: none; }
+      .song { font-size: 17px; }
+      .controls { justify-content: center; margin-left: 0; }
+      .source { display: none; }
+      .ctl { width: 42px; height: 42px; }
+      .ctl.main { width: 52px; height: 52px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+      .ctl.main svg { width: 28px; height: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="player">
+    <div class="cover" id="cover"></div>
+    <div class="info">
+      <div class="song" id="song"></div>
+      <div class="artist" id="artist"></div>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div class="controls" id="controls">
+        <button class="ctl" id="prev" title="Anterior" aria-label="Anterior"></button>
+        <button class="ctl main" id="play" title="Tocar/pausar" aria-label="Tocar ou pausar"></button>
+        <button class="ctl" id="next" title="Próxima" aria-label="Próxima"></button>
+        <span class="source" id="source"></span>
+      </div>
+      <div class="idle-text hidden" id="idle">Nada tocando agora</div>
+    </div>
+    </div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

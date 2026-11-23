@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .widget { gap: 16px; }
+    /* Blocos: ícone + valor + legenda (+ barra). Mostra quantas fileiras couberem inteiras. */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); column-gap: 20px; row-gap: 18px; flex: none; }
+    .tile { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: center; min-width: 0; }
+    .tile.off { display: none; }
+    .si { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .tile.alt .si { background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
+    .si svg { width: 18px; height: 18px; }
+    .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .tx b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx b i { font-style: normal; color: var(--muted); font-size: .82em; }
+    .tx small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+    .fill { height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width .6s ease; }
+    .tile.alt .fill { background: var(--accent-2); }
+    .fill.hot { background: #e8836f; }
+
+    .chart { flex: 1; min-height: 0; position: relative; }
+    .chart.off { display: none; }
+    .chart canvas { position: absolute; left: 0; right: 0; top: 22px; bottom: 0; width: 100%; height: calc(100% - 22px); }
+    .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); }
+    .legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--c); vertical-align: 0; }
+
+    .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); flex: none; margin-top: auto; }
+    .foot.off { display: none; }
+    .foot span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .foot svg { width: 14px; height: 14px; }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="tiles" id="tiles"></div>
+    <div class="chart" id="chart">
+      <div class="legend" id="legend"></div>
+      <canvas id="canvas"></canvas>
+    </div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    #content { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; overflow: hidden; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .main { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .now { display: flex; align-items: center; gap: .25em; }
+    .temp { font-size: clamp(30px, min(16cqw, 24cqh), 110px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .big-icon { width: .8em; height: .8em; font-size: clamp(30px, min(16cqw, 24cqh), 110px); color: var(--accent); margin-left: .15em; }
+    .big-icon svg { width: 100%; height: 100%; }
+    .cond { font-size: 15px; }
+
+    /* Informações do dia: ícone + valor + legenda, com respiro.
+       Por padrão mostra uma fileira; as que não cabem na largura ficam ocultas. */
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); column-gap: 18px; row-gap: 14px; margin-top: 4px; }
+    .stat.off { display: none; } /* fileiras que não cabem (ver widget.js) */
+    .stat { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .stat .si { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .stat .si svg { width: 17px; height: 17px; }
+    .stat .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .stat b { font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat b i { font-style: normal; color: var(--muted); font-size: .85em; margin: 0 1px; }
+    .stat small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Linhas de previsão: itens que não cabem na largura somem (vão para linhas de altura 0). */
+    .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 58px), 1fr)); grid-template-rows: auto; grid-auto-rows: 0; overflow: hidden; column-gap: 4px; padding-top: 10px; border-top: 1px solid var(--track); }
+    .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .cell .name { color: var(--muted); }
+    .cell svg { width: 20px; height: 20px; color: var(--accent); }
+    .cell .min, .cell .rain { color: var(--muted); }
+    .cell .rain { font-size: 11px; }
+    .strip { flex: none; } /* a previsão nunca encolhe; quem cede espaço são as fileiras de informações */
+    .hours { --cell: 46px; }
+    .days { margin-top: auto; }
+
+    .empty { margin: auto 0; display: flex; flex-direction: column; gap: 8px; }
+    .empty p { font-size: 14px; line-height: 1.45; }
+    .link { color: var(--accent); cursor: pointer; font-size: 13px; }
+    .stale { color: var(--muted); font-size: 11px; }
+
+    /* ---- Responsivo ---- */
+    .hours { display: none; }
+    /* Alto: todas as informações (várias fileiras) e, com mais altura, previsão por hora */
+    @container w (min-height: 420px) { .hours { display: grid; } }
+    @container w (max-height: 230px) { .days { display: none; } }
+    @container w (max-height: 165px) { .stats { display: none; } }
+    @container w (max-height: 130px) { .cond { display: none; } }
+    @container w (max-height: 96px) { .top { display: none; } }
+    /* Largo: condição ao lado da temperatura */
+    @container w (min-width: 480px) {
+      .main { grid-template-columns: auto 1fr; align-items: center; column-gap: 32px; }
+      .main .info { display: flex; flex-direction: column; }
+      .cond { font-size: 17px; }
+    }
+    @container w (min-width: 480px) and (min-height: 200px) { .cell { font-size: 13px; } .cell svg { width: 24px; height: 24px; } }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div id="content" class="hidden">
+      <div class="top">
+        <span class="label wtitle" id="city"></span>
+        <span class="stale hidden" id="stale">sem conexão</span>
+      </div>
+      <div class="main">
+        <div class="now">
+          <span class="temp display" id="temp"></span>
+          <span class="big-icon" id="icon"></span>
+        </div>
+        <div class="info">
+          <div class="cond" id="cond"></div>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="strip hours" id="hours"></div>
+      <div class="strip days" id="days"></div>
+    </div>
+    <div id="empty" class="empty hidden">
+      <span class="label">Clima</span>
+      <p id="emptyText"></p>
+      <span class="link" id="emptyLink">Abrir configurações</span>
+    </div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="icons.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

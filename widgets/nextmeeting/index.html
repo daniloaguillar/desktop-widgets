@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .widget { gap: 6px; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 20px; }
+    .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .when.soon { color: var(--accent); }
+    .when.now { color: #fff; background: var(--accent); padding: 2px 8px; border-radius: 999px; text-shadow: none; }
+    .name { flex: none; font-size: 18px; line-height: 1.3; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+    .meta { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .time, .loc { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .loc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .time svg, .loc svg { width: 15px; height: 15px; flex: none; }
+    .join { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 13px; }
+    .join svg { width: 16px; height: 16px; }
+    @container w (max-width: 300px) { .jx { display: none; } }
+    @container w (max-height: 150px) { .loc { display: none; } .meta { margin-top: 6px; } }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+    .none { font-size: 14px; color: var(--muted); margin: auto 0; }
+    .link { color: var(--accent); cursor: pointer; font-size: 13px; -webkit-app-region: no-drag; }
+    .after { display: none; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--track); flex-direction: column; gap: 8px; overflow: hidden; min-height: 0; }
+    .after .label { margin-bottom: 2px; }
+    .next { display: flex; gap: 12px; font-size: 13px; align-items: baseline; flex: none; padding: 2px 0; }
+    .next b { font-weight: 400; color: var(--muted); font-size: 12px; min-width: 64px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ---- Responsivo ---- */
+    /* Alto: mostra as próximas reuniões; a principal fica fixa no topo */
+    @container w (min-height: 230px) {
+      .row { margin-top: 10px; }
+      .after { display: flex; flex: 1; }
+      .name { font-size: 20px; }
+    }
+    /* Baixinho: só o nome em uma linha + botão */
+    @container w (max-height: 84px) {
+      .head { display: none; }
+      .name { -webkit-line-clamp: 1; font-size: 15px; margin-top: 0; flex: none; }
+      .meta { margin-top: 4px; }
+      .loc { display: none; }
+      .time { font-size: 12px; }
+      /* botão ao lado do horário, na mesma linha */
+      .row { position: absolute; right: min(var(--pad), 15vh, 8vw); bottom: min(var(--pad), 15vh, 8vw); margin: 0; }
+      .join { padding: 3px 10px; font-size: 11px; gap: 5px; }
+      .join svg { width: 13px; height: 13px; }
+      .jx { display: none; }
+    }
+    /* Largo: título maior */
+    @container w (min-width: 480px) { .name { font-size: 22px; } .time { font-size: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="head">
+      <span class="label wtitle">Próxima reunião</span>
+      <span class="when" id="when"></span>
+    </div>
+    <div id="body" style="display:contents"></div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{
+  "name": "widgets",
+  "productName": "Widgets",
+  "version": "1.0.0",
+  "description": "Widgets fixos na área de trabalho do Windows: não somem com Win+D",
+  "author": "Danilo Aguillar",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "powershell -NoProfile -ExecutionPolicy Bypass -File build/make-icon.ps1",
+    "dist": "electron-builder --win nsis"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@phosphor-icons/core": "^2.1.1",
+    "koffi": "^3.3.8",
+    "node-ical": "^0.27.6"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@45.4.1": true,
+    "koffi@3.3.8": true
+  },
+  "build": {
+    "appId": "com.danilo.widgets",
+    "productName": "Widgets",
+    "copyright": "Danilo Aguillar",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "widgets/**/*",
+      "settings/**/*",
+      "overlay/**/*",
+      "editbar/**/*",
+      "widgets.config.json",
+      "package.json",
+      "!**/*.md"
+    ],
+    "asarUnpack": [
+      "src/*.ps1",
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Widgets",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Widgets-Setup-${version}.exe"
+    }
+  }
+}

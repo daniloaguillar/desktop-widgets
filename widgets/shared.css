@@ -1,0 +1,113 @@
+/* Valores padrão. O tema escolhido nas configurações sobrescreve tudo isso. */
+:root {
+  --bg-layer: #16171b;
+  --bg-opacity: .82;
+  --bg-blur: 0px;
+  --text: #f2f2f4;
+  --accent: #7cc4ff;
+  --accent-2: #b39cff;
+  --radius: 18px;
+  --pad: 20px;
+  --border: 1px solid rgba(255, 255, 255, .09);
+  --shadow: none;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display-weight: 300;
+  --label-transform: uppercase;
+  --text-shadow: none;
+
+  --muted: color-mix(in srgb, var(--text) 58%, transparent);
+  --track: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* O widget tem 12px de folga dentro da janela para caber a sombra. */
+.widget {
+  position: absolute;
+  inset: var(--inset, 12px);
+  /* Em widgets pequenos o espaçamento interno diminui sozinho (vh/vw = tamanho da janela). */
+  padding: min(var(--pad), 15vh, 8vw);
+  border-radius: var(--radius);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  color: var(--text);
+  text-shadow: var(--text-shadow);
+}
+
+/* Camada de fundo separada: permite opacidade e desfoque sem afetar o texto. */
+.widget::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--bg-blur) * -2);
+  background: var(--bg-layer);
+  opacity: var(--bg-opacity);
+  filter: blur(var(--bg-blur));
+  z-index: -1;
+}
+
+.label {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: var(--label-transform);
+  color: var(--muted);
+}
+
+.display { font-weight: var(--display-weight); }
+
+.hidden { display: none !important; }
+
+/* Cada widget responde ao próprio tamanho (container queries: @container w (...)). */
+.widget { container: w / size; }
+
+/* Alças de redimensionar: borda direita, borda inferior e canto. */
+.rz { position: absolute; display: none; -webkit-app-region: no-drag; z-index: 10; }
+body.unlocked .rz { display: block; }
+.rz-r { top: 24px; bottom: 24px; right: 4px; width: 14px; cursor: ew-resize; }
+.rz-b { left: 24px; right: 24px; bottom: 4px; height: 14px; cursor: ns-resize; }
+.rz-rb { right: 4px; bottom: 4px; width: 22px; height: 22px; cursor: nwse-resize; }
+.rz-rb::after {
+  content: ''; position: absolute; right: 9px; bottom: 9px; width: 10px; height: 10px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); border-bottom-right-radius: 3px;
+}
+.rz-r::after, .rz-b::after { content: ''; position: absolute; background: var(--accent); border-radius: 2px; opacity: .7; }
+.rz-r::after { right: 7px; top: 50%; width: 3px; height: 28px; margin-top: -14px; }
+.rz-b::after { bottom: 7px; left: 50%; height: 3px; width: 28px; margin-left: -14px; }
+body.resizing .widget { outline-style: solid; }
+
+/* Botões simples dentro de widgets */
+.btn {
+  -webkit-app-region: no-drag;
+  border: 0;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.btn:hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
+.btn.accent { background: var(--accent); color: #fff; text-shadow: none; }
+.btn.accent:hover { filter: brightness(1.08); }
+
+/* Modo "Mover widgets": o widget inteiro vira alça de arrastar. */
+body.unlocked .widget {
+  -webkit-app-region: drag;
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -1px;
+}
+/* No modo mover, TUDO dentro do widget arrasta (listas, botões, dias do calendário…). */
+body.unlocked .widget * { -webkit-app-region: drag !important; cursor: move !important; }

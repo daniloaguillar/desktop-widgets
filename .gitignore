@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.log
+# Configurações pessoais ficam em %APPDATA%\widgets (nunca no repositório)
+state.json

@@ -1,0 +1,602 @@
+{
+  "widgets": [
+    {
+      "id": "clock",
+      "name": "Relógio",
+      "description": "Hora e data",
+      "width": 360,
+      "height": 176,
+      "options": [
+        {
+          "key": "layout",
+          "type": "segmented",
+          "label": "Disposição",
+          "default": "auto",
+          "choices": [
+            [
+              "auto",
+              "Automático"
+            ],
+            [
+              "stack",
+              "Data embaixo"
+            ],
+            [
+              "top",
+              "Data em cima"
+            ],
+            [
+              "side",
+              "Lado a lado"
+            ]
+          ]
+        },
+        {
+          "key": "align",
+          "type": "segmented",
+          "label": "Alinhamento",
+          "default": "left",
+          "choices": [
+            [
+              "left",
+              "Esquerda"
+            ],
+            [
+              "center",
+              "Centro"
+            ],
+            [
+              "right",
+              "Direita"
+            ]
+          ]
+        },
+        {
+          "key": "hour12",
+          "type": "toggle",
+          "label": "Formato 12 horas",
+          "default": false
+        },
+        {
+          "key": "leadingZero",
+          "type": "toggle",
+          "label": "Zero à esquerda (09:05)",
+          "default": true
+        },
+        {
+          "key": "seconds",
+          "type": "toggle",
+          "label": "Mostrar segundos",
+          "default": true
+        },
+        {
+          "key": "blink",
+          "type": "toggle",
+          "label": "Piscar os dois-pontos",
+          "default": false
+        },
+        {
+          "key": "dateFormat",
+          "type": "segmented",
+          "label": "Data",
+          "default": "long",
+          "choices": [
+            [
+              "long",
+              "Longa"
+            ],
+            [
+              "short",
+              "Curta"
+            ],
+            [
+              "numeric",
+              "Numérica"
+            ],
+            [
+              "none",
+              "Sem data"
+            ]
+          ]
+        },
+        {
+          "key": "weekNumber",
+          "type": "toggle",
+          "label": "Número da semana",
+          "default": false
+        },
+        {
+          "key": "greeting",
+          "type": "toggle",
+          "label": "Saudação (Bom dia…)",
+          "default": false
+        },
+        {
+          "key": "greetingName",
+          "type": "text",
+          "label": "Seu nome na saudação",
+          "default": "",
+          "placeholder": "Opcional",
+          "showIf": "greeting"
+        }
+      ],
+      "minWidth": 150,
+      "minHeight": 80
+    },
+    {
+      "id": "weather",
+      "name": "Clima",
+      "description": "Temperatura e previsão. Dados do Open-Meteo, gratuito.",
+      "width": 360,
+      "height": 270,
+      "options": [
+        {
+          "key": "units",
+          "type": "segmented",
+          "label": "Unidade",
+          "default": "c",
+          "choices": [
+            [
+              "c",
+              "°C"
+            ],
+            [
+              "f",
+              "°F"
+            ]
+          ]
+        },
+        {
+          "key": "showFeels",
+          "type": "toggle",
+          "label": "Sensação térmica",
+          "default": true
+        },
+        {
+          "key": "showMinMax",
+          "type": "toggle",
+          "label": "Máxima e mínima",
+          "default": true
+        },
+        {
+          "key": "showHumidity",
+          "type": "toggle",
+          "label": "Umidade",
+          "default": true
+        },
+        {
+          "key": "showWind",
+          "type": "toggle",
+          "label": "Vento",
+          "default": true
+        },
+        {
+          "key": "showRain",
+          "type": "toggle",
+          "label": "Chance de chuva",
+          "default": true
+        },
+        {
+          "key": "showUv",
+          "type": "toggle",
+          "label": "Índice UV",
+          "default": false
+        },
+        {
+          "key": "showSun",
+          "type": "toggle",
+          "label": "Nascer e pôr do sol",
+          "default": false
+        },
+        {
+          "key": "forecast",
+          "type": "toggle",
+          "label": "Previsão (quando couber)",
+          "default": true
+        },
+        {
+          "key": "hourly",
+          "type": "toggle",
+          "label": "Previsão por hora (quando couber)",
+          "default": true
+        },
+        {
+          "key": "showLabel",
+          "type": "toggle",
+          "label": "Mostrar nome da cidade",
+          "default": true
+        }
+      ],
+      "minWidth": 160,
+      "minHeight": 100
+    },
+    {
+      "id": "agenda",
+      "name": "Agenda",
+      "description": "Seus compromissos do Google Agenda e suas Tarefas do Google",
+      "width": 360,
+      "height": 330,
+      "options": [
+        {
+          "key": "days",
+          "type": "segmented",
+          "label": "Mostrar",
+          "default": "3",
+          "choices": [
+            [
+              "1",
+              "Hoje"
+            ],
+            [
+              "3",
+              "3 dias"
+            ],
+            [
+              "7",
+              "7 dias"
+            ]
+          ]
+        },
+        {
+          "key": "tasks",
+          "type": "toggle",
+          "label": "Mostrar tarefas",
+          "default": true
+        },
+        {
+          "key": "noDateTasks",
+          "type": "toggle",
+          "label": "Tarefas sem data",
+          "default": true,
+          "showIf": "tasks"
+        },
+        {
+          "key": "location",
+          "type": "toggle",
+          "label": "Mostrar local do evento / lista da tarefa",
+          "default": false
+        },
+        {
+          "key": "showLabel",
+          "type": "toggle",
+          "label": "Mostrar título",
+          "default": true
+        }
+      ],
+      "minWidth": 210,
+      "minHeight": 130
+    },
+    {
+      "id": "nextmeeting",
+      "name": "Próxima reunião",
+      "description": "O próximo compromisso, com contagem regressiva e botão para entrar",
+      "width": 360,
+      "height": 178,
+      "options": [
+        {
+          "key": "range",
+          "type": "segmented",
+          "label": "Procurar em",
+          "default": "7",
+          "choices": [
+            [
+              "1",
+              "Hoje"
+            ],
+            [
+              "7",
+              "7 dias"
+            ]
+          ]
+        },
+        {
+          "key": "onlyWithLink",
+          "type": "toggle",
+          "label": "Só eventos com link de reunião",
+          "default": false
+        },
+        {
+          "key": "joinButton",
+          "type": "toggle",
+          "label": "Botão \"Entrar\"",
+          "default": true
+        },
+        {
+          "key": "showLabel",
+          "type": "toggle",
+          "label": "Mostrar título",
+          "default": true
+        }
+      ],
+      "minWidth": 210,
+      "minHeight": 96
+    },
+    {
+      "id": "month",
+      "name": "Calendário",
+      "description": "Calendário do mês, com os dias que têm eventos marcados",
+      "width": 320,
+      "height": 330,
+      "options": [
+        {
+          "key": "weekStart",
+          "type": "segmented",
+          "label": "Semana começa",
+          "default": "0",
+          "choices": [
+            [
+              "0",
+              "Domingo"
+            ],
+            [
+              "1",
+              "Segunda"
+            ]
+          ]
+        },
+        {
+          "key": "dots",
+          "type": "toggle",
+          "label": "Marcar dias com eventos",
+          "default": true
+        },
+        {
+          "key": "weekend",
+          "type": "toggle",
+          "label": "Destacar fim de semana",
+          "default": true
+        }
+      ],
+      "minWidth": 210,
+      "minHeight": 200
+    },
+    {
+      "id": "music",
+      "name": "Música",
+      "description": "O que está tocando (Spotify, YouTube no navegador…) com controles",
+      "width": 380,
+      "height": 148,
+      "options": [
+        {
+          "key": "cover",
+          "type": "toggle",
+          "label": "Mostrar capa",
+          "default": true
+        },
+        {
+          "key": "progress",
+          "type": "toggle",
+          "label": "Barra de progresso",
+          "default": true
+        },
+        {
+          "key": "idle",
+          "type": "segmented",
+          "label": "Quando nada toca",
+          "default": "message",
+          "choices": [
+            [
+              "message",
+              "Mostrar aviso"
+            ],
+            [
+              "hide",
+              "Ficar invisível"
+            ]
+          ]
+        }
+      ],
+      "minWidth": 200,
+      "minHeight": 86
+    },
+    {
+      "id": "shortcuts",
+      "name": "Atalhos",
+      "description": "Botões para abrir pastas, sites e programas",
+      "width": 360,
+      "height": 200,
+      "options": [
+        {
+          "key": "columns",
+          "type": "segmented",
+          "label": "Colunas",
+          "default": "auto",
+          "choices": [
+            [
+              "auto",
+              "Automático"
+            ],
+            [
+              "3",
+              "3"
+            ],
+            [
+              "4",
+              "4"
+            ],
+            [
+              "5",
+              "5"
+            ],
+            [
+              "6",
+              "6"
+            ]
+          ]
+        },
+        {
+          "key": "iconStyle",
+          "type": "segmented",
+          "label": "Estilo dos ícones",
+          "default": "light",
+          "choices": [
+            [
+              "thin",
+              "Fino"
+            ],
+            [
+              "light",
+              "Leve"
+            ],
+            [
+              "regular",
+              "Normal"
+            ],
+            [
+              "bold",
+              "Negrito"
+            ],
+            [
+              "fill",
+              "Cheio"
+            ],
+            [
+              "duotone",
+              "Duotone"
+            ]
+          ]
+        },
+        {
+          "key": "iconColor",
+          "type": "segmented",
+          "label": "Cor dos ícones",
+          "default": "text",
+          "choices": [
+            [
+              "text",
+              "Cor do texto"
+            ],
+            [
+              "accent",
+              "Destaque"
+            ]
+          ]
+        },
+        {
+          "key": "siteIcons",
+          "type": "segmented",
+          "label": "Ícones de sites",
+          "default": "site",
+          "choices": [
+            [
+              "site",
+              "Ícone do site"
+            ],
+            [
+              "phosphor",
+              "Phosphor"
+            ]
+          ]
+        },
+        {
+          "key": "iconTile",
+          "type": "toggle",
+          "label": "Fundo atrás do ícone",
+          "default": false
+        },
+        {
+          "key": "folderTabs",
+          "type": "toggle",
+          "label": "Abrir pastas como nova aba do Explorador já aberto",
+          "default": true
+        },
+        {
+          "key": "names",
+          "type": "toggle",
+          "label": "Mostrar nomes",
+          "default": true
+        },
+        {
+          "key": "showLabel",
+          "type": "toggle",
+          "label": "Mostrar título",
+          "default": true
+        }
+      ],
+      "minWidth": 100,
+      "minHeight": 96
+    },
+    {
+      "id": "system",
+      "name": "Sistema",
+      "description": "CPU, memória, disco, GPU, rede, bateria e mais",
+      "width": 320,
+      "height": 204,
+      "options": [
+        {
+          "key": "showCpu",
+          "type": "toggle",
+          "label": "CPU",
+          "default": true
+        },
+        {
+          "key": "showMem",
+          "type": "toggle",
+          "label": "Memória",
+          "default": true
+        },
+        {
+          "key": "showDisk",
+          "type": "toggle",
+          "label": "Disco",
+          "default": true
+        },
+        {
+          "key": "disks",
+          "type": "segmented",
+          "label": "Quais discos",
+          "default": "system",
+          "choices": [
+            [
+              "system",
+              "Só o do sistema"
+            ],
+            [
+              "all",
+              "Todos"
+            ]
+          ],
+          "showIf": "showDisk"
+        },
+        {
+          "key": "showGpu",
+          "type": "toggle",
+          "label": "GPU (uso e memória de vídeo)",
+          "default": true
+        },
+        {
+          "key": "showNet",
+          "type": "toggle",
+          "label": "Rede (download e upload)",
+          "default": true
+        },
+        {
+          "key": "showBattery",
+          "type": "toggle",
+          "label": "Bateria (se houver)",
+          "default": true
+        },
+        {
+          "key": "showPc",
+          "type": "toggle",
+          "label": "Nome do PC e IP local",
+          "default": false
+        },
+        {
+          "key": "chart",
+          "type": "toggle",
+          "label": "Gráfico de uso (quando couber)",
+          "default": true
+        },
+        {
+          "key": "uptime",
+          "type": "toggle",
+          "label": "Tempo ligado",
+          "default": true
+        }
+      ],
+      "minWidth": 180,
+      "minHeight": 96
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .month { font-size: 15px; -webkit-app-region: no-drag; cursor: pointer; }
+    .month:first-letter { text-transform: uppercase; }
+    .nav { display: flex; gap: 2px; }
+    .arrow { -webkit-app-region: no-drag; border: 0; background: none; color: var(--muted); width: 26px; height: 26px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+    .arrow:hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
+    .arrow svg { width: 14px; height: 14px; }
+    .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .cal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto repeat(6, 1fr); text-align: center;
+      font-size: clamp(11px, min(3.8cqw, 4.4cqh), 20px); }
+    .wd { font-size: .82em; color: var(--muted); padding-bottom: 6px; text-transform: var(--label-transform); }
+    /* Cada dia ocupa a célula; o círculo dentro cresce com o espaço */
+    .day { -webkit-app-region: no-drag; border: 0; background: none; color: var(--text); font: inherit; padding: 1px; cursor: pointer; display: grid; place-items: center; min-height: 0; }
+    .n { position: relative; height: min(100%, 3em); aspect-ratio: 1; max-width: 100%; border-radius: 50%; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+    .day:hover .n { background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .day.out .n { opacity: .35; }
+    .day.weekend .n { color: var(--muted); }
+    .day.selected .n { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .day.today .n { background: var(--accent); color: #fff; text-shadow: none; font-weight: 600; }
+    .n i { position: absolute; left: 50%; bottom: 12%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-2); }
+    .day.today .n i { background: #fff; }
+
+    .list { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--track); display: flex; flex-direction: column; gap: 9px; overflow: hidden; flex: none; max-height: 40%; }
+    .list > * { flex: none; }
+    .list .t { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .ev { display: flex; gap: 12px; font-size: 13px; align-items: baseline; }
+    .ev b { font-weight: 400; color: var(--muted); font-size: 12px; min-width: 40px; font-variant-numeric: tabular-nums; }
+    .ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .more { font-size: 12px; color: var(--muted); }
+
+    /* ---- Responsivo ---- */
+    /* Baixo e estreito: só o mês */
+    @container w (max-height: 300px) { .list { display: none; } }
+    /* Largo: lista do dia ao lado do mês */
+    @container w (min-width: 500px) {
+      .body { flex-direction: row; gap: 28px; }
+      .cal { flex: 1.4; }
+      .list { display: flex; flex: 1; max-height: none; margin-top: 0; padding-top: 0; border-top: 0; padding-left: 28px; border-left: 1px solid var(--track); }
+      .list .t { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="body">
+      <div class="cal">
+        <div class="head">
+          <span class="month display" id="title" title="Voltar para hoje"></span>
+          <div class="nav">
+            <button class="arrow" id="prev" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button class="arrow" id="next" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

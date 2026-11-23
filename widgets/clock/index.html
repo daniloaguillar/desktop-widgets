@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:">
+  <link rel="stylesheet" href="../shared.css">
+  <style>
+    /* A hora ocupa o espaço disponível: largura e altura do widget limitam o tamanho. */
+    .clock { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .6em;
+      --fw: 28cqw; --fh: 52cqh; }
+    .clock.nosec { --fw: 37cqw; }
+    .clock.nometa { --fh: 86cqh; }
+    .clock.top .meta { order: -1; }
+
+    .clock.side { flex-direction: row; align-items: center; justify-content: flex-start; gap: 1.2em; --fw: 13cqw; --fh: 80cqh; }
+    .clock.side.nosec { --fw: 17cqw; }
+    .clock.side .meta { padding-left: 1.1em; border-left: 1px solid var(--track); }
+    /* "Automático": fica lado a lado quando o widget é bem mais largo que alto (classe .wide via JS). */
+    .clock.auto.wide { flex-direction: row; align-items: center; justify-content: flex-start; gap: 1.2em; --fw: 13cqw; --fh: 80cqh; }
+    .clock.auto.wide.nosec { --fw: 17cqw; }
+    .clock.auto.wide .meta { padding-left: 1.1em; border-left: 1px solid var(--track); }
+    .clock.auto.wide.align-center, .clock.auto.wide.align-right { justify-content: center; }
+
+    .clock.align-center { align-items: center; text-align: center; }
+    .clock.align-right { align-items: flex-end; text-align: right; }
+    .clock.side.align-center, .clock.side.align-right { justify-content: center; }
+
+    .time { font-size: clamp(20px, min(var(--fw), var(--fh)), 420px); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .time .sec { font-size: .38em; color: var(--muted); margin-left: .25em; }
+    .time .ampm { font-size: .28em; color: var(--muted); margin-left: .3em; }
+    /* Vazios (sem segundos / sem AM-PM) não podem ocupar espaço: tiravam a hora do centro */
+    .time .sec:empty, .time .ampm:empty { display: none; }
+    .colon.blink { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: .15; } }
+
+    .meta { display: flex; flex-direction: column; gap: .15em; font-size: clamp(12px, min(4.4cqw, 10cqh), 30px); min-width: 0; }
+    .clock.side .meta, .clock.auto.wide .meta { font-size: clamp(12px, min(2.8cqw, 13cqh), 24px); }
+    .meta > * { overflow: hidden; text-overflow: ellipsis; }
+    .greeting { font-size: 1.05em; }
+    .date { color: var(--muted); white-space: nowrap; }
+    .week { font-size: .8em; color: var(--muted); }
+
+    /* Pouca altura: some primeiro a saudação/semana, depois a data. */
+    @container w (max-height: 120px) { .greeting, .week { display: none; } }
+    @container w (max-height: 64px) { .clock:not(.side) .meta { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="clock" id="clock">
+      <div class="time display" id="time"><span id="hh">--</span><span class="colon" id="colon">:</span><span id="mm">--</span><span class="sec" id="s"></span><span class="ampm" id="ampm"></span></div>
+      <div class="meta" id="meta">
+        <div class="greeting hidden" id="greeting"></div>
+        <div class="date" id="date"></div>
+        <div class="week hidden" id="week"></div>
+      </div>
+    </div>
+  </div>
+  <script src="../theme.js"></script>
+  <script src="../shared.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>
