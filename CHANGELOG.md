@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.5
+- Confirmação da atualização automática de ponta a ponta (1.1.4 → 1.1.5).
+
 ## 1.1.4
 - Depois de atualizar, o app reabre sozinho de forma confiável (o ajudante que reabre não é mais fechado junto pelo instalador).
 
