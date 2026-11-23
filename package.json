@@ -1,8 +1,8 @@
 {
   "name": "widgets",
   "productName": "Widgets",
-  "version": "1.0.0",
-  "description": "Widgets fixos na área de trabalho do Windows: não somem com Win+D",
+  "version": "1.0.1",
+  "description": "Widgets fixos na Ã¡rea de trabalho do Windows: nÃ£o somem com Win+D",
   "author": "Danilo Aguillar",
   "main": "src/main.js",
   "scripts": {

@@ -90,6 +90,64 @@ function hwndOf(win) {
   return buf.length >= 8 ? Number(buf.readBigUInt64LE(0)) : buf.readUInt32LE(0);
 }
 
+// ---- Janelas de programas cobrindo os widgets ----
+// Quando a área de trabalho vem para frente, só sobem os widgets que NÃO estão
+// atrás de um programa aberto (ex.: programa no monitor 2 e clique na área de
+// trabalho do monitor 1 => widgets do monitor 2 continuam atrás do programa).
+const RECT = koffi.struct('RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' });
+const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t hwnd, _Out_ RECT *rect)');
+const dwmapi = koffi.load('dwmapi.dll');
+const DwmGetInt = dwmapi.func('DwmGetWindowAttribute', 'long', ['intptr_t', 'uint', koffi.out(koffi.pointer('int32')), 'uint']);
+const DwmGetRect = dwmapi.func('DwmGetWindowAttribute', 'long', ['intptr_t', 'uint', koffi.out(koffi.pointer(RECT)), 'uint']);
+const DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+const DWMWA_CLOAKED = 14;
+const GWL_EXSTYLE = -20;
+const WS_EX_TOOLWINDOW = 0x80;
+const WIDGET_MARGIN = 12; // folga transparente em volta do cartão (ver shared.css)
+
+function isCloaked(h) {
+  const v = [0];
+  return DwmGetInt(h, DWMWA_CLOAKED, v, 4) === 0 && v[0] !== 0;
+}
+
+// Retângulo visível da janela (sem a borda invisível que janelas maximizadas avançam no monitor vizinho)
+function visibleRect(h) {
+  const r = {};
+  if (DwmGetRect(h, DWMWA_EXTENDED_FRAME_BOUNDS, r, 16) !== 0) GetWindowRect(h, r);
+  return r;
+}
+
+// Retângulos de todas as janelas de programas visíveis agora.
+function appWindowRects(exclude) {
+  const out = [];
+  let h = Number(GetTopWindow(0));
+  for (let i = 0; h && i < 4000; i++, h = Number(GetWindow(h, GW_HWNDNEXT))) {
+    if (exclude.has(h) || !IsWindowVisible(h) || IsIconic(h)) continue;
+    if (Number(GetWindowLongPtrW(h, GWL_EXSTYLE)) & WS_EX_TOOLWINDOW) continue;
+    if (isCloaked(h)) continue;
+    const r = visibleRect(h);
+    if (r.right - r.left < 50 || r.bottom - r.top < 50) continue;
+    if (classify(h) !== 'app') continue;
+    out.push(r);
+  }
+  return out;
+}
+
+function isCovered(win, rects) {
+  const r = {};
+  GetWindowRect(hwndOf(win), r);
+  // considera só o cartão visível do widget (sem a folga transparente)
+  const m = win.__under ? 0 : Math.round(WIDGET_MARGIN * (win.webContents?.getZoomFactor?.() || 1));
+  const a = { left: r.left + m, top: r.top + m, right: r.right - m, bottom: r.bottom - m };
+  return rects.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+}
+
+// Sobe o widget só se nenhum programa estiver por cima dele; senão, deixa no fundo.
+function raiseIfFree(win, rects) {
+  if (isCovered(win, rects || appWindowRects(new Set(live().map(hwndOf))))) lower(win);
+  else raise(win);
+}
+
 function className(hwnd) {
   const buf = new Uint16Array(256);
   const n = GetClassNameW(hwnd, buf, 256);
@@ -142,19 +200,25 @@ function tick() {
     // Barra de tarefas, bandeja etc.: mantém o estado atual, só garante que nada sumiu.
     for (const w of wins) {
       const hwnd = hwndOf(w);
-      if (IsIconic(hwnd) || !IsWindowVisible(hwnd)) (desktopInFront ? raise : lower)(w);
+      if (IsIconic(hwnd) || !IsWindowVisible(hwnd)) (desktopInFront ? raiseIfFree : lower)(w);
     }
     return;
   }
   const isDesktop = kind === 'desktop';
   if (isDesktop !== desktopInFront) {
     desktopInFront = isDesktop;
-    ordered(wins, isDesktop).forEach(isDesktop ? raise : lower);
+    if (isDesktop) {
+      // Uma leitura das janelas abertas vale para todos os widgets desta vez
+      const rects = appWindowRects(new Set(wins.map(hwndOf)));
+      ordered(wins, true).forEach((w) => raiseIfFree(w, rects));
+    } else {
+      ordered(wins, false).forEach(lower);
+    }
   } else {
     // Mesmo sem mudança, confere se nada foi minimizado/escondido.
     for (const w of wins) {
       const hwnd = hwndOf(w);
-      if (IsIconic(hwnd) || !IsWindowVisible(hwnd)) (isDesktop ? raise : lower)(w);
+      if (IsIconic(hwnd) || !IsWindowVisible(hwnd)) (isDesktop ? raiseIfFree : lower)(w);
     }
   }
 }
@@ -163,9 +227,10 @@ function attach(win, { under = false } = {}) {
   win.__under = under;
   windows.add(win);
   if (desktopInFront) {
-    raise(win);
+    const rects = appWindowRects(new Set(live().map(hwndOf)));
+    raiseIfFree(win, rects);
     // Uma janela "under" recém-chegada não pode cobrir os widgets: reergue os widgets.
-    if (under) live().filter((w) => !w.__under).forEach(raise);
+    if (under) live().filter((w) => !w.__under).forEach((w) => raiseIfFree(w, rects));
   } else {
     lower(win);
   }
@@ -173,7 +238,7 @@ function attach(win, { under = false } = {}) {
   // Rede de segurança: se algo tentar minimizar ou esconder, volta na hora.
   win.on('minimize', () => setImmediate(() => { if (!win.isDestroyed()) { win.restore(); lower(win); } }));
   win.on('hide', () => setImmediate(() => { if (!win.isDestroyed()) { win.showInactive(); lower(win); } }));
-  win.on('blur', () => setImmediate(() => { if (!win.isDestroyed()) (desktopInFront ? raise : lower)(win); }));
+  win.on('blur', () => setImmediate(() => { if (!win.isDestroyed()) (desktopInFront ? raiseIfFree : lower)(win); }));
   win.on('closed', () => windows.delete(win));
 
   if (!watcher) watcher = setInterval(tick, 150);
@@ -229,4 +294,4 @@ function wallpaperPath() {
   return String.fromCharCode(...buf.subarray(0, end < 0 ? buf.length : end));
 }
 
-module.exports = { attach, repinAll, desktopHandle, taskbarReady, wallpaperPath, classify, topExplorerWindow, focusWindow, pressCtrlT, foregroundWindow };
+module.exports = { appWindowRects, attach, repinAll, desktopHandle, taskbarReady, wallpaperPath, classify, topExplorerWindow, focusWindow, pressCtrlT, foregroundWindow };
