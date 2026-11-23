@@ -51,27 +51,39 @@ async function configure() {
 // Reabre o app só DEPOIS que o instalador terminou de verdade.
 // (Deixar o próprio instalador reabrir — "--force-run" — abriu o app no meio da troca
 // de arquivos e ele subiu sem conseguir ler as configurações.)
-function scheduleRelaunch() {
+//
+// Importante: o instalador fecha o app COM TODOS os processos que ele iniciou
+// (taskkill /T). Por isso o ajudante é criado pelo próprio Windows (WMI,
+// Win32_Process.Create): ele não fica "pendurado" no app e sobrevive.
+function relaunchScript() {
   const exe = process.execPath.replace(/'/g, "''");
-  const script = [
-    'Start-Sleep -Seconds 3',
-    '$limite = (Get-Date).AddMinutes(4)',
+  return [
+    'Start-Sleep -Seconds 5',
+    '$limite = (Get-Date).AddMinutes(5)',
     // instalador do electron-updater, instalador NSIS e o desinstalador da versão anterior
     "while ((Get-Process | Where-Object { $_.Name -match '^(Widgets-Setup|installer|Un_A|Un_B|au_)' }) -and (Get-Date) -lt $limite) { Start-Sleep -Seconds 1 }",
     'Start-Sleep -Seconds 2',
     "if (-not (Get-Process -Name Widgets -ErrorAction SilentlyContinue)) { Start-Process -FilePath '" + exe + "' -ArgumentList '--after-update' }",
   ].join('; ');
-  spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', script], {
-    detached: true, stdio: 'ignore', windowsHide: true,
-  }).unref();
 }
 
-function install() {
+function scheduleRelaunch() {
+  const encoded = Buffer.from(relaunchScript(), 'utf16le').toString('base64');
+  const helper = `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand ${encoded}`;
+  // Este PowerShell só pede ao WMI para criar o ajudante e termina na hora.
+  const launcher = `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${helper}' } | Out-Null`;
+  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', launcher], {
+    stdio: 'ignore', windowsHide: true,
+  });
+  return new Promise((resolve) => { child.on('exit', resolve); setTimeout(resolve, 8000); });
+}
+
+async function install() {
   opts.log('instalando atualização', downloadedVersion);
   set({ state: 'installing' });
-  scheduleRelaunch();
-  // silencioso, SEM reabrir pelo instalador (quem reabre é o scheduleRelaunch)
-  setImmediate(() => autoUpdater.quitAndInstall(true, false));
+  await scheduleRelaunch(); // garante que o ajudante já existe antes de o app fechar
+  // silencioso, SEM reabrir pelo instalador (quem reabre é o ajudante)
+  autoUpdater.quitAndInstall(true, false);
 }
 
 async function check({ manual = false } = {}) {

@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.4
+- Depois de atualizar, o app reabre sozinho de forma confiável (o ajudante que reabre não é mais fechado junto pelo instalador).
+
 ## 1.1.3
 - Histórico de versões (este arquivo).
 
