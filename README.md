@@ -15,6 +15,14 @@ Baixe o `Widgets-Setup-x.y.z.exe` da aba **Releases** e execute.
 
 Suas configurações ficam em `%APPDATA%\widgets` e são mantidas ao atualizar ou reinstalar.
 
+### Atualizações
+
+O app procura versões novas nas Releases deste repositório 30 s depois de abrir e a cada 4 horas. Quando encontra, baixa, avisa por notificação e se reinstala sozinho (fecha e abre de novo). Dá para desligar a instalação automática em Configurações → Geral → Atualizações.
+
+Como o repositório é privado, o app usa a conta do GitHub conectada no computador (`gh auth login`) para ler as releases. Se o repositório for público, não precisa.
+
+Para publicar uma versão nova: aumente `version` no `package.json`, faça commit/push e rode `npm run release -- "o que mudou"`.
+
 ## Usar
 
 - **Bandeja** (perto do relógio do Windows): clique para abrir as **Configurações**.

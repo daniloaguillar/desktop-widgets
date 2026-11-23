@@ -13,8 +13,10 @@ $v = $pkg.version
 $tag = "v$v"
 $repo = 'daniloaguillar/desktop-widgets'
 
-gh release view $tag --repo $repo *> $null
-if ($LASTEXITCODE -eq 0) { throw "A versão $v já foi publicada. Aumente o campo ""version"" no package.json." }
+# (no PowerShell 5.1, a mensagem "release not found" do gh conta como erro; por isso o try)
+$exists = $false
+try { $ErrorActionPreference = 'Continue'; gh release view $tag --repo $repo 2>&1 | Out-Null; $exists = ($LASTEXITCODE -eq 0) } finally { $ErrorActionPreference = 'Stop' }
+if ($exists) { throw "A versão $v já foi publicada. Aumente o campo ""version"" no package.json." }
 
 $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
 npx electron-builder --win nsis --publish never
