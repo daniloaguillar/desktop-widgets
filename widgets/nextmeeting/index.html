@@ -21,6 +21,8 @@
     @container w (max-width: 300px) { .jx { display: none; } }
     @container w (max-height: 150px) { .loc { display: none; } .meta { margin-top: 6px; } }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+    .joinable { cursor: pointer; -webkit-app-region: no-drag; }
+    .joinable:hover, .next.joinable:hover span { color: var(--accent); }
     .none { font-size: 14px; color: var(--muted); margin: auto 0; }
     .link { color: var(--accent); cursor: pointer; font-size: 13px; -webkit-app-region: no-drag; }
     .after { display: none; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--track); flex-direction: column; gap: 8px; overflow: hidden; min-height: 0; }

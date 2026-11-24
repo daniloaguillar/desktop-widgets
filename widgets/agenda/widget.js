@@ -8,6 +8,8 @@ const completing = new Set(); // ids sendo concluídos (somem com animação)
 
 const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' });
+// Clique na reunião: entra no Meet/Zoom/Teams; sem link, abre o evento no Google Agenda.
+const openAttr = (e) => (e.link || e.url) ? ` data-link="${esc(e.link || e.url)}" title="${e.link ? 'Entrar na reunião' : 'Abrir no Google Agenda'}"` : '';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
@@ -39,7 +41,7 @@ function eventRow(e, now) {
   const happening = !e.allDay && start <= now && end > now;
   const time = e.allDay ? 'Dia todo' : `${timeFmt.format(start)}<span class="end">–${timeFmt.format(end)}</span>`;
   return `
-    <div class="ev${past ? ' past' : ''}${happening ? ' now' : ''}">
+    <div class="ev${past ? ' past' : ''}${happening ? ' now' : ''}${e.link || e.url ? ' joinable' : ''}"${openAttr(e)}>
       <span class="bar" style="${e.color ? `background:${esc(e.color)}` : ''}"></span>
       <span class="time">${time}</span>
       <div>
@@ -137,8 +139,11 @@ function render() {
 
 // Concluir tarefa: risca na hora, some depois; se falhar, volta.
 $('list').addEventListener('click', async (e) => {
+  if (document.body.classList.contains('unlocked')) return;
+  const ev = e.target.closest('.ev[data-link]');
+  if (ev) return window.widget.openUrl(ev.dataset.link);
   const b = e.target.closest('.check');
-  if (!b || document.body.classList.contains('unlocked')) return;
+  if (!b) return;
   const id = b.dataset.id;
   completing.add(id);
   render();

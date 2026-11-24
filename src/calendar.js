@@ -31,7 +31,26 @@ function meetingLink(ev) {
   return m ? m[0].replace(/[).,;]+$/, '') : '';
 }
 
-function instancesOf(data, from, to) {
+// Id da agenda a partir do endereço secreto: .../calendar/ical/<id>/private-.../basic.ics
+function calendarId(url) {
+  const m = String(url).match(/\/calendar\/ical\/([^/]+)\//);
+  try { return m ? decodeURIComponent(m[1]) : ''; } catch { return ''; }
+}
+
+// Link do evento no Google Agenda (mesmo formato do "htmlLink" da API).
+function eventUrl(ev, start, calId) {
+  const uid = String(ev.uid || '');
+  if (!calId || !uid.endsWith('@google.com')) return '';
+  let id = uid.slice(0, -'@google.com'.length);
+  if (ev.rrule) {
+    const iso = start.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    id += '_' + (ev.start?.dateOnly ? iso.slice(0, 8) : iso);
+  }
+  const eid = Buffer.from(`${id} ${calId}`).toString('base64').replace(/=+$/, '');
+  return `https://www.google.com/calendar/event?eid=${encodeURIComponent(eid)}`;
+}
+
+function instancesOf(data, from, to, calId = '') {
   const out = [];
   for (const ev of Object.values(data)) {
     if (!ev || ev.type !== 'VEVENT' || ev.recurrenceid) continue;
@@ -53,6 +72,7 @@ function instancesOf(data, from, to) {
         allDay: !!inst.isFullDay,
         location: typeof ev.location === 'string' ? ev.location : ev.location?.val || '',
         link: meetingLink(ev),
+        url: eventUrl(ev, start, calId),
       });
     }
   }
@@ -76,7 +96,7 @@ async function getRange(feeds, from, to) {
   await Promise.all(active.map(async (feed) => {
     try {
       const data = await fetchFeed(feed.url);
-      for (const e of instancesOf(data, from, to)) events.push({ ...e, color: feed.color, calendar: feed.name });
+      for (const e of instancesOf(data, from, to, calendarId(feed.url))) events.push({ ...e, color: feed.color, calendar: feed.name });
     } catch {
       failed++;
     }

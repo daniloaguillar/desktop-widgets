@@ -6,6 +6,8 @@ window.widget.getIcons(['clock', 'video-camera', 'map-pin'], 'regular').then((m)
 
 const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' });
+// Clique na reunião: entra no Meet/Zoom/Teams; sem link, abre o evento no Google Agenda.
+const openAttr = (e) => (e.link || e.url) ? ` data-link="${esc(e.link || e.url)}" title="${e.link ? 'Entrar na reunião' : 'Abrir no Google Agenda'}"` : '';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 
@@ -72,7 +74,7 @@ function render() {
   const now = new Date();
   const after = data.events.filter((x) => x !== e && !x.allDay && new Date(x.start) > start && new Date(x.end) > now && (!o.onlyWithLink || x.link)).slice(0, 6);
   body.innerHTML = `
-    <div class="name">${e.color ? `<span class="dot" style="background:${esc(e.color)}"></span>` : ''}${esc(e.title)}</div>
+    <div class="name${e.link || e.url ? ' joinable' : ''}"${openAttr(e)}>${e.color ? `<span class="dot" style="background:${esc(e.color)}"></span>` : ''}${esc(e.title)}</div>
     <div class="meta">
       <span class="time">${icons.clock || ''}${dayLabel(start)} · ${timeFmt.format(start)} – ${timeFmt.format(end)}</span>
       ${e.location && !/^https?:/i.test(e.location) ? `<span class="loc">${icons['map-pin'] || ''}<span>${esc(e.location)}</span></span>` : ''}
@@ -80,10 +82,16 @@ function render() {
     ${showJoin ? `<div class="row"><button class="btn accent join" id="join">${icons['video-camera'] || ''}Entrar<span class="jx">na reunião</span></button></div>` : ''}
     ${after.length ? `<div class="after"><div class="label">Em seguida</div>${after.map((x) => {
       const s = new Date(x.start);
-      return `<div class="next"><b>${sameDay(s, start) ? '' : dayLabel(s).slice(0, 3) + ' '}${timeFmt.format(s)}</b><span>${esc(x.title)}</span></div>`;
+      return `<div class="next${x.link || x.url ? ' joinable' : ''}"${openAttr(x)}><b>${sameDay(s, start) ? '' : dayLabel(s).slice(0, 3) + ' '}${timeFmt.format(s)}</b><span>${esc(x.title)}</span></div>`;
     }).join('')}</div>` : ''}`;
   if (showJoin) $('join').addEventListener('click', () => window.widget.openUrl(e.link));
 }
+
+$('body').addEventListener('click', (ev) => {
+  if (document.body.classList.contains('unlocked')) return;
+  const el = ev.target.closest('[data-link]');
+  if (el) window.widget.openUrl(el.dataset.link);
+});
 
 async function update() {
   data = await window.widget.getEvents(o.range);

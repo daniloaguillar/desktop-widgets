@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.7
+- Clicar numa reunião nos widgets Agenda e Próxima reunião abre o Meet (ou Zoom/Teams); sem link, abre o evento no Google Agenda.
+
 ## 1.1.6
 - Download de atualização sempre completo (o diferencial não funciona em repositório privado e gerava erro no registro).
 
