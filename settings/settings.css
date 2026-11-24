@@ -186,6 +186,7 @@ select { padding-right: 28px; }
   position: relative; width: 250px; padding: var(--pad); border-radius: var(--radius); border: var(--border); box-shadow: var(--shadow);
   overflow: hidden; isolation: isolate; color: var(--text); font-family: var(--font); text-shadow: var(--text-shadow);
   margin-bottom: 14px;
+  backdrop-filter: blur(var(--backdrop-blur, 0px));
   --muted: color-mix(in srgb, var(--text) 58%, transparent);
   --track: color-mix(in srgb, var(--text) 12%, transparent);
 }

@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.8
+- Nova opção em Aparência: "Desfocar o que está atrás" (vidro fosco sobre o papel de parede), inclusive com o fundo do cartão transparente.
+
 ## 1.1.7
 - Clicar numa reunião nos widgets Agenda e Próxima reunião abre o Meet (ou Zoom/Teams); sem link, abre o evento no Google Agenda.
 

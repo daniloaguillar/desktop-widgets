@@ -27,6 +27,7 @@
     return {
       '--bg-layer': layer,
       '--bg-opacity': t.bgType === 'none' ? 0 : t.bgOpacity / 100,
+      '--backdrop-blur': (t.backdropBlur || 0) + 'px',
       '--bg-blur': (t.bgType === 'image' ? t.imageBlur || 0 : 0) + 'px',
       '--text': t.textColor,
       '--accent': t.accentColor,

@@ -47,6 +47,24 @@ html, body {
   text-shadow: var(--text-shadow);
 }
 
+/* Vidro fosco: o papel de parede, no lugar exato em que aparece na tela, desfocado.
+   Posição e tamanho vêm do shared.js; fica embaixo da cor/imagem do cartão. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* a imagem estendida (para a borda do desfoque não clarear) não aumenta o widget */
+  z-index: -2;
+  pointer-events: none;
+  display: none;
+}
+.backdrop > i {
+  position: absolute;
+  inset: calc(var(--backdrop-blur) * -2);
+  background-repeat: no-repeat;
+  filter: blur(var(--backdrop-blur));
+}
+body.has-backdrop .backdrop { display: block; }
+
 /* Camada de fundo separada: permite opacidade e desfoque sem afetar o texto. */
 .widget::before {
   content: '';

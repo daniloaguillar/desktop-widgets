@@ -96,6 +96,7 @@ const GROUPS = [
       { key: 'imageDim', label: 'Escurecer imagem', type: 'range', min: 0, max: 90, unit: '%', show: (t) => t.bgType === 'image' },
       { key: 'imageBlur', label: 'Desfocar imagem', type: 'range', min: 0, max: 24, unit: 'px', show: (t) => t.bgType === 'image' },
       { key: 'bgOpacity', label: 'Opacidade do fundo', type: 'range', min: 0, max: 100, unit: '%', show: (t) => t.bgType !== 'none' },
+      { key: 'backdropBlur', label: 'Desfocar o que está atrás', type: 'range', min: 0, max: 40, unit: 'px' },
     ],
   },
   {

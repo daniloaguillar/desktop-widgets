@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('widget', {
   id,
   getConfig: () => ipcRenderer.invoke('widget:get-config', id),
   onConfig: (cb) => ipcRenderer.on('widget:config', (_e, cfg) => cb(cfg)),
+  onBackdrop: (cb) => ipcRenderer.on('widget:backdrop', (_e, b) => cb(b)),
   showMenu: () => ipcRenderer.send('widget:menu', id),
   openSettings: (section) => ipcRenderer.send('open-settings', section),
   resizeStart: (edges) => ipcRenderer.send('widget:resize-start', edges),

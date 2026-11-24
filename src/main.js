@@ -16,6 +16,7 @@ const icons = require('./icons');
 const siteicon = require('./siteicon');
 const crypto = require('crypto');
 const snap = require('./snap');
+const backdrop = require('./backdrop');
 
 const ROOT = path.join(__dirname, '..');
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, 'widgets.config.json'), 'utf8')).widgets;
@@ -151,7 +152,21 @@ function configFor(id) {
     options: ws.options,
     locked: state.locked,
     inset: snap.insetFor(ws.scale) / ws.scale,
+    backdrop: windows.has(id) ? backdrop.layoutFor(windows.get(id)) : null,
   };
+}
+
+// ================= desfoque do fundo (papel de parede) =================
+const themeOf = (id) => ({ ...DEFAULT_THEME, ...state.theme, ...(widgetSettings(id).theme || {}) });
+const anyBackdrop = () => REGISTRY.some((r) => widgetSettings(r.id).enabled && themeOf(r.id).backdropBlur > 0);
+function sendBackdrop(win) {
+  if (win && !win.isDestroyed() && themeOf(win.widgetId).backdropBlur > 0) win.webContents.send('widget:backdrop', backdrop.layoutFor(win));
+}
+const sendBackdropAll = () => windows.forEach(sendBackdrop);
+// Confere se o papel de parede mudou (troca manual, apresentação de slides).
+async function checkWallpaper(force) {
+  if (!force && !anyBackdrop()) return;
+  try { if (await backdrop.refresh()) sendBackdropAll(); } catch (e) { log('papel de parede:', e.message); }
 }
 
 // ================= monitores =================
@@ -331,6 +346,8 @@ function createWidget(id) {
     if (state.locked || snapping || win.resizing || !state.snap.enabled) return;
     snap.showGhost(snap.compute(win.getBounds(), win.appliedScale, otherCards(id)));
   });
+  win.on('move', () => sendBackdrop(win));
+  win.on('resize', () => sendBackdrop(win));
   win.on('moved', () => {
     if (snapping || win.resizing) return;
     if (!state.locked && state.snap.enabled) {
@@ -1152,6 +1169,8 @@ app.whenReady().then(async () => {
   if (state.autostart === undefined) state.autostart = true; // padrão: abrir com o Windows
   applyAutostart();
   snap.init(() => state.snap);
+  backdrop.init({ dir: path.join(USER_DIR, 'backdrop'), wallpaperPath: desktopPin.wallpaperPath });
+  await checkWallpaper(true);
   siteicon.init(path.join(USER_DIR, 'site-icons'));
   syncSysmon();
   migratePositions();
@@ -1204,6 +1223,8 @@ app.whenReady().then(async () => {
   screen.on('display-added', displaysChanged);
   screen.on('display-removed', displaysChanged);
   screen.on('display-metrics-changed', displaysChanged);
+  for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => setTimeout(sendBackdropAll, 1000));
+  setInterval(checkWallpaper, 15000);
 
   // Se o Explorer reiniciar, a área de trabalho é recriada: prende de novo.
   let lastProgman = null;

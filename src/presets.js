@@ -9,6 +9,7 @@ const DEFAULT_THEME = {
   imageDim: 30,
   imageBlur: 0,
   bgOpacity: 82,
+  backdropBlur: 0,          // desfoque do papel de parede atrás do cartão (px; 0 = desligado)
   textColor: '#f2f2f4',
   accentColor: '#7cc4ff',
   accentColor2: '#b39cff',
