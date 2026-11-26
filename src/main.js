@@ -216,10 +216,43 @@ function isOnScreen(b) {
 
 const isHiddenHere = (id) => !!positions()[id]?.hidden;
 
+// Monitores de um arranjo, a partir da chave ("x,y,LxA@escala|...").
+function displaysOfKey(key) {
+  return String(key || '').split('|').map((part) => {
+    const m = part.match(/^(-?\d+),(-?\d+),(\d+)x(\d+)@/);
+    return m && { key: part, x: +m[1], y: +m[2], width: +m[3], height: +m[4] };
+  }).filter(Boolean);
+}
+// Em qual monitor (da lista) está o centro do widget nessa posição.
+function displayAt(list, id, p) {
+  if (!p || p.hidden) return null;
+  const { width, height } = sizeOf(id);
+  const cx = p.x + width / 2, cy = p.y + height / 2;
+  return list.find((d) => cx >= d.x && cx < d.x + d.width && cy >= d.y && cy < d.y + d.height) || null;
+}
+
+// Ao voltar para um arranjo já visto: o monitor que continua ligado (ex.: o principal,
+// quando o segundo é desligado) mantém a arrumação que você deixou nele por último.
+// Só fica a posição antiga do arranjo se o widget mora num monitor que não estava ligado antes
+// (ex.: ao religar o segundo monitor, os widgets dele voltam para lá).
+function carryOver(fromKey, toKey) {
+  const from = state.layouts[fromKey] || {}, to = state.layouts[toKey];
+  const a = displaysOfKey(fromKey), b = displaysOfKey(toKey);
+  const shared = a.filter((d) => b.some((e) => e.key === d.key));
+  const onlyInTo = b.filter((d) => !a.some((e) => e.key === d.key));
+  for (const r of REGISTRY) {
+    const pa = from[r.id];
+    if (!displayAt(shared, r.id, pa)) continue;
+    if (displayAt(onlyInTo, r.id, to[r.id])) continue;
+    to[r.id] = { x: pa.x, y: pa.y };
+  }
+}
+
 function onDisplaysChanged() {
   const key = layoutKey();
   if (key === currentLayout) return;
   const previous = { ...positions() };
+  const previousKey = currentLayout;
   currentLayout = key;
 
   // Arranjo que nunca vimos (ex.: primeira vez só com um monitor):
@@ -237,6 +270,8 @@ function onDisplaysChanged() {
       else { const nb = clampToScreen(b); fresh[r.id] = { x: nb.x, y: nb.y }; }
     }
     state.layouts[key] = fresh;
+  } else {
+    carryOver(previousKey, key);
   }
   applyLayoutPositions();
   saveState();

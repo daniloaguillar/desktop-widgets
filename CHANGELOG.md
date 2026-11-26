@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## 1.1.9
+- Ao desligar ou religar um monitor, o que continua ligado mantém a arrumação mais recente dos widgets (antes voltava para uma arrumação antiga e os widgets se sobrepunham).
+
 ## 1.1.8
 - Nova opção em Aparência: "Desfocar o que está atrás" (vidro fosco sobre o papel de parede), inclusive com o fundo do cartão transparente.
 
